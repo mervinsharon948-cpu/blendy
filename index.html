@@ -1,0 +1,578 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blendy — Real fruit smoothies</title>
+
+<link rel="preconnect" href="https://images.higgs.ai">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&display=swap" rel="stylesheet">
+
+<style>
+@font-face {
+  font-family:Poppins;
+  src:url("https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLGT9Z1xlFQ.woff2");
+  font-weight:500;
+  font-display:swap;
+}
+@font-face {
+  font-family:Poppins;
+  src:url("https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLEj6Z1xlFQ.woff2");
+  font-weight:600;
+  font-display:swap;
+}
+@font-face {
+  font-family:Baloo;
+  src:url("https://fonts.gstatic.com/s/baloo2/v23/wXK0E3kTposypRydzVT08TS3JnAmtdiayppo_lc.woff2");
+  font-weight:800;
+  font-display:swap;
+}
+
+:root {--u:1px;--n:1px}
+* {box-sizing:border-box}
+html,body {width:100%;height:100%;margin:0;overflow:hidden}
+body {
+  background:#C2B0DC;
+  color:#fff;
+  font-family:Poppins,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  touch-action:pan-y;
+}
+button,a {font:inherit;color:inherit;background:none;border:0;text-decoration:none}
+button {cursor:pointer}
+.stage {position:fixed;inset:0;overflow:hidden;user-select:none}
+.slide {position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.slide.active,.slide.incoming {visibility:visible}
+.slide.active {z-index:2}
+.slide.incoming {z-index:1}
+
+.frame {
+  position:absolute;
+  width:calc(1440 * var(--u));
+  height:calc(900 * var(--u));
+  left:calc(50% - 720 * var(--u));
+  top:calc(50% - 450 * var(--u) + var(--fy,0px));
+}
+
+.layer {position:absolute;inset:0;will-change:transform}
+.word-layer {z-index:1}
+.shadow-layer {z-index:2}
+.bottle-layer {z-index:3}
+.fruit-layer {z-index:4}
+.corner-layer {z-index:5}
+
+.flavour-word {
+  position:absolute;
+  left:50%;
+  white-space:nowrap;
+  transform:translateX(-50%);
+  font-family:Poppins,sans-serif;
+  font-weight:700;
+  line-height:1;
+  color:white;
+}
+
+.floor-shadow {
+  position:absolute;
+  border-radius:50%;
+  background:radial-gradient(closest-side,rgba(60,40,80,.22),transparent);
+  filter:blur(calc(4 * var(--u)));
+  transform:translate(-50%,-50%);
+}
+
+.bottle,.crop {
+  background-repeat:no-repeat;
+  background-size:var(--sheet-size) var(--sheet-size);
+  background-position:var(--crop-x) var(--crop-y);
+}
+
+.bottle {position:absolute}
+.fruit-piece {position:absolute;transform-origin:center}
+.crop {width:100%;height:100%}
+
+.fruit-piece.bob .crop {
+  animation:float var(--duration) ease-in-out var(--delay) infinite alternate;
+}
+
+@keyframes float {
+  from {transform:translateY(calc(-7 * var(--u))) rotate(var(--r1))}
+  to {transform:translateY(calc(7 * var(--u))) rotate(var(--r2))}
+}
+
+.corner-layer .crop {filter:blur(calc(9 * var(--u)))}
+
+.ui {
+  position:fixed;
+  inset:0;
+  z-index:10;
+  pointer-events:none;
+}
+.ui a,.ui button {
+  pointer-events:auto;
+  text-shadow:0 1px 6px rgba(90,70,40,.18);
+}
+
+.header {
+  position:absolute;
+  top:calc(26 * var(--n));
+  left:calc(50 * var(--n));
+  right:calc(50 * var(--n));
+  height:calc(50 * var(--n));
+  display:flex;
+  align-items:center;
+}
+
+.logo {
+  font-family:Baloo,sans-serif;
+  font-size:calc(51 * var(--n));
+  font-weight:800;
+  letter-spacing:-.02em;
+  line-height:1;
+}
+
+.tabs {
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  display:flex;
+  align-items:center;
+  gap:calc(88 * var(--n));
+  white-space:nowrap;
+  font-size:calc(21 * var(--n));
+  font-weight:500;
+}
+
+.tab {position:relative;padding:calc(6 * var(--n)) 0}
+.underline {
+  position:absolute;
+  left:0;
+  bottom:calc(2 * var(--n));
+  height:2px;
+  width:0;
+  border-radius:2px;
+  background:white;
+  transition:width .6s cubic-bezier(.65,0,.35,1),
+             transform .6s cubic-bezier(.65,0,.35,1);
+}
+
+.account {
+  margin-left:auto;
+  display:flex;
+  align-items:center;
+  gap:calc(22 * var(--n));
+  font-size:calc(21 * var(--n));
+  font-weight:500;
+}
+.separator {opacity:.9}
+
+.shop {
+  position:absolute;
+  left:50%;
+  bottom:calc(36 * var(--n));
+  transform:translateX(-50%);
+  padding:calc(10 * var(--n)) calc(16 * var(--n));
+  font-size:calc(21 * var(--n));
+  font-weight:600;
+  letter-spacing:.2em;
+  white-space:nowrap;
+}
+
+.arrow {
+  position:absolute;
+  bottom:calc(30 * var(--n));
+  width:calc(52 * var(--n));
+  height:calc(52 * var(--n));
+  display:grid;
+  place-items:center;
+}
+.arrow.prev {left:calc(36 * var(--n))}
+.arrow.next {right:calc(36 * var(--n))}
+.arrow svg {width:calc(28 * var(--n));height:calc(28 * var(--n))}
+.arrow path {
+  fill:none;
+  stroke:white;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+.reveal {opacity:0}
+body.ready .reveal {
+  animation:rise 1s both;
+  animation-delay:var(--delay,0ms);
+}
+@keyframes rise {
+  from {opacity:0;translate:0 14px}
+  to {opacity:1;translate:0 0}
+}
+
+@media(max-width:820px),(orientation:portrait) {
+  :root {--n:1px}
+  .header {left:20px;right:20px;top:16px;height:40px}
+  .logo {font-size:34px}
+  .account {gap:10px;font-size:15px}
+  .tabs {top:52px;gap:22px;font-size:15px}
+  .shop {bottom:22px;font-size:15px}
+  .arrow {width:48px;height:48px;bottom:12px}
+  .arrow.prev {left:8px}
+  .arrow.next {right:8px}
+  .arrow svg {width:24px;height:24px}
+}
+
+@media(prefers-reduced-motion:reduce) {
+  .fruit-piece.bob .crop {animation:none!important}
+  .underline {transition:none!important}
+  .reveal {opacity:1!important;animation:none!important}
+}
+</style>
+</head>
+
+<body>
+<div class="stage" id="stage"></div>
+
+<div class="ui">
+  <header class="header">
+    <a class="logo reveal" style="--delay:250ms" href="#">Blendy</a>
+
+    <nav class="tabs reveal" id="tabs" style="--delay:330ms">
+      <button class="tab" data-index="0">Berry</button>
+      <button class="tab" data-index="1">Kiwi</button>
+      <button class="tab" data-index="2">Banana</button>
+      <button class="tab" data-index="3">Strawberry</button>
+      <span class="underline" id="underline"></span>
+    </nav>
+
+    <div class="account reveal" style="--delay:410ms">
+      <a href="#">Cart</a><span class="separator">|</span><a href="#">Register</a>
+    </div>
+  </header>
+
+  <button class="arrow prev reveal" id="prev" style="--delay:490ms" aria-label="Previous flavour">
+    <svg viewBox="0 0 28 28"><path d="M24 14H4 M12 6l-8 8 8 8"/></svg>
+  </button>
+
+  <a class="shop reveal" style="--delay:570ms" href="#shop">SHOP NOW</a>
+
+  <button class="arrow next reveal" id="next" style="--delay:650ms" aria-label="Next flavour">
+    <svg viewBox="0 0 28 28"><path d="M4 14h20 M16 6l8 8-8 8"/></svg>
+  </button>
+</div>
+
+<script>
+const data=[
+{
+ name:"Berry",color:"#C2B0DC",
+ file:"hf_20261117_053958_8803e421-29b1-4c24-8efd-54cae3f479b4.png",
+ crops:[[233,60,598,917],[1209,272,569,573],[265,1230,579,572],[1192,1192,626,641]],
+ bottle:[518,138,372],
+ pieces:[[2,383,178,104,0,0],[3,960,232,118,0,0],[1,295,478,129,-8,0],[1,1247,455,123,15,0],[2,968,590,110,30,0],[1,-15,590,255,0,1],[3,1282,40,200,0,1]]
+},
+{
+ name:"Kiwi",color:"#B4D58A",
+ file:"hf_20261117_053958_b5695e60-72da-4b5b-bfb7-a091d528af75.png",
+ crops:[[217,90,610,874],[1204,257,619,601],[250,1197,619,522],[1200,1186,633,650]],
+ bottle:[504,135,403],
+ pieces:[[2,376,170,144,-150,0,1],[3,960,228,152,0,0],[1,303,460,168,0,0],[2,1187,462,148,-25,0],[2,946,606,150,10,0,1],[1,-10,575,260,0,1],[3,1285,30,200,0,1]]
+},
+{
+ name:"Banana",color:"#F3DA8A",
+ file:"hf_20261117_053958_6cf14029-4bce-4c9a-b9fc-1c5b185082e3.png",
+ crops:[[194,76,579,873],[1205,228,596,597],[230,1181,624,648],[1193,1182,646,659]],
+ bottle:[512,135,383],
+ pieces:[[1,387,147,123,0,0],[2,970,223,136,-10,0,1],[3,298,483,132,15,0],[2,1245,462,150,20,0],[3,950,582,130,-12,0],[3,0,585,235,0,1],[1,1280,30,190,0,1]]
+},
+{
+ name:"Strawberry",color:"#F2AFC0",
+ file:"hf_20261117_055135_cbfb5a8d-c52b-4358-a6ee-d941c6c42285.png",
+ crops:[[226,88,594,887],[1190,216,561,653],[257,1168,604,662],[1240,1169,632,686]],
+ bottle:[512,135,386],
+ pieces:[[1,372,142,128,0,0],[2,955,225,117,20,0],[3,290,455,140,-10,0],[3,1250,432,135,15,0],[2,962,558,146,-15,0],[1,-10,555,245,0,1],[1,1285,35,200,20,1]]
+}
+];
+
+const proxy=file=>"https://images.higgs.ai/?default=1&output=webp&w=2048&q=85&url="+encodeURIComponent("https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/"+file);
+
+const stage=document.getElementById("stage");
+const tabs=[...document.querySelectorAll(".tab")];
+const underline=document.getElementById("underline");
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const factors=[.4,.3,.15,.55,.75];
+
+let slides=[],current=0,busy=false,lastAction=0;
+let unit=1,mobile=false,startPoint=null;
+
+function resize(){
+ const w=innerWidth,h=innerHeight;
+ mobile=w<=820||h>w;
+ unit=mobile?Math.min(w/640,Math.max(.01,(h-200)/620)):Math.min(w/1440,h/900);
+
+ document.documentElement.style.setProperty("--u",unit+"px");
+ document.documentElement.style.setProperty("--n",(mobile?1:Math.max(.5,Math.min(1.3,unit)))+"px");
+ document.documentElement.style.setProperty("--fy",mobile?"8px":"0px");
+
+ layoutWords();
+ underlineMove();
+}
+
+function crop(flavour,item,width){
+ const [x,y,bw,bh]=flavour.crops[item];
+ const s=width/bw;
+ return `width:${width*unit}px;height:${bh*s*unit}px;--sheet-size:${2048*s*unit}px;--crop-x:${-x*s*unit}px;--crop-y:${-y*s*unit}px;background-image:url("${proxy(flavour.file)}")`;
+}
+
+function makeLayer(name){
+ const el=document.createElement("div");
+ el.className="layer "+name;
+ return el;
+}
+
+function build(f,index){
+ const slide=document.createElement("section");
+ slide.className="slide";
+ slide.style.background=f.color;
+ slide.dataset.index=index;
+
+ const frame=document.createElement("div");
+ frame.className="frame";
+
+ const wordLayer=makeLayer("word-layer");
+ const word=document.createElement("div");
+ word.className="flavour-word";
+ word.textContent=f.name;
+ wordLayer.append(word);
+
+ const shadowLayer=makeLayer("shadow-layer");
+ [[345,650,170,24],[720,708,320,30],[1318,638,160,22],[1045,760,150,22]].forEach(([x,y,w,h])=>{
+  const e=document.createElement("div");
+  e.className="floor-shadow";
+  e.style.cssText=`left:${x*unit}px;top:${y*unit}px;width:${w*unit}px;height:${h*unit}px`;
+  shadowLayer.append(e);
+ });
+
+ const bottleLayer=makeLayer("bottle-layer");
+ const bottle=document.createElement("div");
+ bottle.className="bottle";
+ bottle.style.cssText=crop(f,0,f.bottle[2])+`;left:${f.bottle[0]*unit}px;top:${f.bottle[1]*unit}px`;
+ bottleLayer.append(bottle);
+
+ const fruitLayer=makeLayer("fruit-layer");
+ const cornerLayer=makeLayer("corner-layer");
+
+ f.pieces.forEach((p)=>{
+  const [item,x,y,w,rotation,corner,mirror]=p;
+  const outer=document.createElement("div");
+  const inner=document.createElement("div");
+  const [cx,cy,cw,ch]=f.crops[item];
+
+  outer.className="fruit-piece"+(corner?"":" bob");
+  outer.style.left=x*unit+"px";
+  outer.style.top=y*unit+"px";
+  outer.style.width=w*unit+"px";
+  outer.style.height=ch/cw*w*unit+"px";
+
+  if(mirror) outer.style.transform="scaleX(-1)";
+
+  inner.className="crop";
+  inner.style.cssText=crop(f,item,w);
+
+  if(!corner){
+   inner.style.setProperty("--duration",(3.2+Math.random()*1.8)+"s");
+   inner.style.setProperty("--delay",(-Math.random()*4)+"s");
+   inner.style.setProperty("--r1",(rotation-3)+"deg");
+   inner.style.setProperty("--r2",(rotation+3)+"deg");
+  } else {
+   inner.style.transform=`rotate(${rotation}deg)`;
+  }
+
+  outer.append(inner);
+  (corner?cornerLayer:fruitLayer).append(outer);
+ });
+
+ frame.append(wordLayer,shadowLayer,bottleLayer,fruitLayer,cornerLayer);
+ slide.append(frame);
+ return slide;
+}
+
+data.forEach((f,i)=>{
+ const s=build(f,i);
+ stage.append(s);
+ slides.push(s);
+});
+
+function layoutWords(){
+ const canvas=document.createElement("canvas");
+ const ctx=canvas.getContext("2d");
+
+ data.forEach((f,i)=>{
+  const el=slides[i].querySelector(".flavour-word");
+  ctx.font="700 100px Poppins";
+  const m=ctx.measureText(f.name);
+  const ink=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+  const visible=Math.min(1440,innerWidth/unit);
+  const max=mobile?visible*.92:1330;
+  let size=445,tracking=.005;
+
+  if(ink/100*size>max){
+   tracking=-.035;
+   size=Math.min(445,(mobile?visible*.92:1400)/(ink/100+tracking*(f.name.length-1)));
+  }
+
+  el.style.fontSize=size*unit+"px";
+  el.style.letterSpacing=tracking*size*unit+"px";
+  el.style.top=(403.5+.698*size/2-.85*size)*unit+"px";
+ });
+}
+
+function underlineMove(){
+ const active=tabs[current];
+ if(!active)return;
+ const parent=active.parentElement.getBoundingClientRect();
+ const r=active.getBoundingClientRect();
+ underline.style.width=r.width+"px";
+ underline.style.transform=`translateX(${r.left-parent.left}px)`;
+}
+
+function updateTabs(){
+ tabs.forEach((t,i)=>t.setAttribute("aria-current",String(i===current)));
+ underlineMove();
+}
+
+const ts=[0,.031,.134,.206,.278,.34,.412,.485,.546,.583,.62,.69,.79,.85,.93,1];
+const cs=[0,.006,.012,.023,.047,.07,.105,.158,.246,.55,.825,.9,.94,.956,.975,1];
+
+function cover(t){
+ if(t<=0)return 0;
+ if(t>=1)return 1;
+ let i=0;
+ while(ts[i+1]<t)i++;
+ const k=(t-ts[i])/(ts[i+1]-ts[i]);
+ const smooth=3*k*k-2*k*k*k;
+ return cs[i]+(cs[i+1]-cs[i])*smooth;
+}
+
+function layers(slide){
+ return [...slide.querySelectorAll(".layer")];
+}
+
+function clear(slide){
+ slide.style.clipPath="";
+ layers(slide).forEach(l=>l.style.transform="");
+}
+
+function go(target,dir,user=true){
+ if(busy||target===current)return;
+ if(user)lastAction=Date.now();
+
+ if(reduced.matches){
+  slides[current].classList.remove("active");
+  current=target;
+  slides.forEach((s,i)=>s.classList.toggle("active",i===current));
+  updateTabs();
+  return;
+ }
+
+ busy=true;
+ const old=slides[current],next=slides[target];
+ current=target;
+ updateTabs();
+
+ next.classList.add("incoming");
+ old.classList.add("active");
+
+ const oldL=layers(old),newL=layers(next);
+ const start=performance.now();
+ const width=1440*unit;
+ const direction=dir>=0?1:-1;
+
+ function animate(now){
+  const t=(now-start)/970;
+  const c=cover(t);
+
+  old.style.clipPath=direction===1?
+   `inset(0 ${c*100}% 0 0)`:
+   `inset(0 0 0 ${c*100}%)`;
+
+  oldL.forEach(l=>l.style.transform=`translateX(${-direction*c*.14*width}px)`);
+
+  const k=Math.max(0,Math.min(1,(t-.5)/.42));
+  const eased=1-Math.pow(1-k,2);
+
+  newL.forEach((l,i)=>{
+   l.style.transform=`translateX(${direction*(1-eased)*factors[i]*width}px)`;
+  });
+
+  if(t<1){
+   requestAnimationFrame(animate);
+  } else {
+   clear(old);clear(next);
+   old.classList.remove("active","incoming");
+   next.classList.remove("incoming");
+   next.classList.add("active");
+   slides.forEach((s,i)=>{if(i!==current)s.classList.remove("active","incoming")});
+   busy=false;
+  }
+ }
+ requestAnimationFrame(animate);
+}
+
+function next(){go((current+1)%4,1)}
+function prev(){go((current+3)%4,-1)}
+
+document.getElementById("next").onclick=next;
+document.getElementById("prev").onclick=prev;
+
+tabs.forEach((tab,i)=>tab.onclick=()=>{
+ if(i===current){lastAction=Date.now();return}
+ go(i,i>current?1:-1);
+});
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowRight"){e.preventDefault();next()}
+ if(e.key==="ArrowLeft"){e.preventDefault();prev()}
+});
+
+stage.addEventListener("pointerdown",e=>{
+ startPoint={x:e.clientX,y:e.clientY};
+});
+
+window.addEventListener("pointerup",e=>{
+ if(!startPoint)return;
+ const dx=e.clientX-startPoint.x;
+ const dy=e.clientY-startPoint.y;
+ startPoint=null;
+ if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){
+  dx<0?next():prev();
+ }
+});
+
+setInterval(()=>{
+ if(document.visibilityState==="visible"&&!busy&&Date.now()-lastAction>=6000)next();
+},2600);
+
+window.addEventListener("resize",resize);
+
+slides[0].classList.add("active");
+
+resize();
+
+document.fonts.ready.then(()=>{
+ resize();
+
+ if(!reduced.matches){
+  layers(slides[0]).forEach((layer,i)=>{
+   layer.animate([
+    {transform:`translateX(${factors[i]*1440*unit}px)`},
+    {transform:"translateX(0)"}
+   ],{duration:900,easing:"cubic-bezier(.22,.8,.3,1)",fill:"both"});
+  });
+ }
+
+ document.body.classList.add("ready");
+});
+
+</script>
+</body>
+</html>
